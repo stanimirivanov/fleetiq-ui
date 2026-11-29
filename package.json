@@ -51,13 +51,13 @@
     "image:security-artifact": "node tools/images/security.mjs"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
-    "@biomejs/biome": "2.6.8",
-    "@effect/openapi-generator": "4.1.4",
-    "@effect/platform-node": "4.1.4",
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.9",
+    "@effect/openapi-generator": "4.1.6",
+    "@effect/platform-node": "4.1.6",
     "@playwright/test": "1.65.1",
     "@types/node": "24.19.1",
-    "dependency-cruiser": "18.7.2",
+    "dependency-cruiser": "18.9.0",
     "github-slugger": "2.0.0",
     "remark-gfm": "4.0.1",
     "remark-parse": "11.0.0",

@@ -176,10 +176,10 @@ importers:
         version: 2.6.8
       '@effect/openapi-generator':
         specifier: 4.1.4
-        version: 4.1.4(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.3.0))(effect@4.1.4)
+        version: 4.1.4(@effect/platform-node@4.1.4(effect@4.2.0)(redis@6.3.0))(effect@4.2.0)
       '@effect/platform-node':
         specifier: 4.1.4
-        version: 4.1.4(effect@4.1.4)(redis@6.3.0)
+        version: 4.1.4(effect@4.2.0)(redis@6.3.0)
       '@playwright/test':
         specifier: 1.65.1
         version: 1.65.1
@@ -223,8 +223,8 @@ importers:
         specifier: 1.0.1
         version: 1.0.1(solid-js@1.9.18)
       effect:
-        specifier: 4.1.4
-        version: 4.1.4
+        specifier: 4.2.0
+        version: 4.2.0
       maplibre-gl:
         specifier: 6.16.0
         version: 6.16.0
@@ -275,8 +275,8 @@ importers:
         specifier: 24.19.1
         version: 24.19.1
       effect:
-        specifier: 4.1.4
-        version: 4.1.4
+        specifier: 4.2.0
+        version: 4.2.0
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -1239,8 +1239,8 @@ packages:
   earcut@3.2.4:
     resolution: {integrity: sha512-FHc6yNpnTORB0tM5kmZ03iD2mDuNakDE2lvf4Hw1XkfxtEHIGVi01B/GqUSwx+NcC1WGjidAfpTXzeALtPtfpg==}
 
-  effect@4.1.4:
-    resolution: {integrity: sha512-Tgrv/9FN+TZYyOn8XSli+fVqAfwDrDAkiX5Uu9vztINb675VTQdhD0gWI5Kzvhlh9QqzjZvw72iugqw5pwoghQ==}
+  effect@4.2.0:
+    resolution: {integrity: sha512-F5lnrhVrAME4UWzeguo4Wi7PEKzWB9hLWa23FU1ZN5j3mY0EgJkLw0Oi+7Xu06IS+ek6Lyhop1lT3mN0+f6yvQ==}
 
   electron-to-chromium@1.5.444:
     resolution: {integrity: sha512-5ss/uJfoDYDHT0lfJzT6FbcskIzROIOPf0BbbFkGcvDzoJU7i//9GDrwwIHQVmIsrAGiF3ihpADBRIsrEFt1rQ==}
@@ -2419,27 +2419,27 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.2': {}
 
-  '@effect/openapi-generator@4.1.4(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.3.0))(effect@4.1.4)':
+  '@effect/openapi-generator@4.1.4(@effect/platform-node@4.1.4(effect@4.2.0)(redis@6.3.0))(effect@4.2.0)':
     dependencies:
-      '@effect/platform-node': 4.1.4(effect@4.1.4)(redis@6.3.0)
-      effect: 4.1.4
+      '@effect/platform-node': 4.1.4(effect@4.2.0)(redis@6.3.0)
+      effect: 4.2.0
       swagger2openapi: 7.0.8
     transitivePeerDependencies:
       - encoding
 
-  '@effect/platform-node-shared@4.1.4(effect@4.1.4)':
+  '@effect/platform-node-shared@4.1.4(effect@4.2.0)':
     dependencies:
       '@types/ws': 8.18.2
-      effect: 4.1.4
+      effect: 4.2.0
       ws: 8.22.2
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.3.0)':
+  '@effect/platform-node@4.1.4(effect@4.2.0)(redis@6.3.0)':
     dependencies:
-      '@effect/platform-node-shared': 4.1.4(effect@4.1.4)
-      effect: 4.1.4
+      '@effect/platform-node-shared': 4.1.4(effect@4.2.0)
+      effect: 4.2.0
       redis: 6.3.0
       undici: 8.12.4
     transitivePeerDependencies:
@@ -3028,7 +3028,7 @@ snapshots:
 
   earcut@3.2.4: {}
 
-  effect@4.1.4: {}
+  effect@4.2.0: {}
 
   electron-to-chromium@1.5.444: {}
 

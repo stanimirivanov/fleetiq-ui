@@ -220,8 +220,8 @@ importers:
   apps/web:
     dependencies:
       '@solidjs/router':
-        specifier: 1.0.1
-        version: 1.0.1(solid-js@1.9.18)
+        specifier: 2.0.1
+        version: 2.0.1(@solidjs/web@2.0.5(solid-js@1.9.18))(solid-js@1.9.18)
       effect:
         specifier: 4.1.4
         version: 4.1.4
@@ -234,7 +234,7 @@ importers:
     devDependencies:
       '@solidjs/testing-library':
         specifier: 0.8.10
-        version: 0.8.10(@solidjs/router@1.0.1(solid-js@1.9.18))(solid-js@1.9.18)
+        version: 0.8.10(@solidjs/router@2.0.1(@solidjs/web@2.0.5(solid-js@1.9.18))(solid-js@1.9.18))(solid-js@1.9.18)
       '@tailwindcss/vite':
         specifier: 4.3.5
         version: 4.3.5(vite@8.3.8(@types/node@24.19.1)(jiti@2.7.0)(yaml@2.9.1))
@@ -739,10 +739,15 @@ packages:
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
-  '@solidjs/router@1.0.1':
-    resolution: {integrity: sha512-JxY0+Y8RMZZjk3pATfY5f9ANbFa26+aOf3X7KtpRC9yCuy7f2UWDL8ukx6pVot2OYOJyUfTH7LYG2bbMPZ3WDw==}
+  '@solidjs/router@2.0.1':
+    resolution: {integrity: sha512-XFmb2A08mcvSnhKoM4x16Kt6olZMlnDUlzHA3w8nX3gpxPxOs40YP07rH2uNuTliTU7lavkcKIlpQzWzRi4yDw==}
     peerDependencies:
-      solid-js: ^1.8.6
+      '@solidjs/web': ^2.0.0
+      filesystem-routing: '>=0.4.0'
+      solid-js: ^2.0.0
+    peerDependenciesMeta:
+      filesystem-routing:
+        optional: true
 
   '@solidjs/testing-library@0.8.10':
     resolution: {integrity: sha512-qdeuIerwyq7oQTIrrKvV0aL9aFeuwTd86VYD3afdq5HYEwoox1OBTJy4y8A3TFZr8oAR0nujYgCzY/8wgHGfeQ==}
@@ -753,6 +758,12 @@ packages:
     peerDependenciesMeta:
       '@solidjs/router':
         optional: true
+
+  '@solidjs/web@2.0.5':
+    resolution: {integrity: sha512-Ko6SGud0TeytNFpho1jw4O86cUjZkSUdOqY8OR150LSzqTu8e5CsA1fWZdcSwrH9hmqM3Ky9wRr/E+yG+LiDrg==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      solid-js: ^2.0.5
 
   '@tailwindcss/node@4.3.5':
     resolution: {integrity: sha512-yT53FzV4ke0cr/BguDxhWMpm5MJu1O2muzk+tKw6lKHjODAsYArBbWwFbJiaksfzFv1tpkO9QHGzmfs1hJT66g==}
@@ -1847,9 +1858,19 @@ packages:
     peerDependencies:
       seroval: ^1.0
 
+  seroval-plugins@1.9.0:
+    resolution: {integrity: sha512-ddtf+2TXibqr8vjqbRCgszdiXrP8Zj1J6Xp+oyJHSIAv2ug66FCjBlJfjYYZEs3UUn9J4QuKxlGMpaFS9+YsEg==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      seroval: ^1.8.0
+
   seroval@1.6.12:
     resolution: {integrity: sha512-CqbIVfk/7GL3ITwZI55lcPbpQbjHZ2DD5cUj4iH7E9YsCfHNJV1mx7yNp86Z84w5IpmkZZS/2s5vPOWmVWSdQg==}
     engines: {node: '>=10'}
+
+  seroval@1.9.1:
+    resolution: {integrity: sha512-sbu29ChyHTsd9QlGijwu1O89KPToJWudE2rIZAjybMd7jfZv3ZeWG2XUxhmI6JZPQityPb6MI0c6NmfqYuNfKg==}
+    engines: {node: '>=20'}
 
   should-equal@2.0.0:
     resolution: {integrity: sha512-ZP36TMrK9euEuWQYBig9W55WPC7uo37qzAEmbjHz4gfyuXrEUgF8cUvQVO+w+d3OMfPvSRQJ22lSm8MQJ43LTA==}
@@ -2607,16 +2628,24 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
-  '@solidjs/router@1.0.1(solid-js@1.9.18)':
+  '@solidjs/router@2.0.1(@solidjs/web@2.0.5(solid-js@1.9.18))(solid-js@1.9.18)':
     dependencies:
+      '@solidjs/web': 2.0.5(solid-js@1.9.18)
       solid-js: 1.9.18
 
-  '@solidjs/testing-library@0.8.10(@solidjs/router@1.0.1(solid-js@1.9.18))(solid-js@1.9.18)':
+  '@solidjs/testing-library@0.8.10(@solidjs/router@2.0.1(@solidjs/web@2.0.5(solid-js@1.9.18))(solid-js@1.9.18))(solid-js@1.9.18)':
     dependencies:
       '@testing-library/dom': 10.4.2
       solid-js: 1.9.18
     optionalDependencies:
-      '@solidjs/router': 1.0.1(solid-js@1.9.18)
+      '@solidjs/router': 2.0.1(@solidjs/web@2.0.5(solid-js@1.9.18))(solid-js@1.9.18)
+
+  '@solidjs/web@2.0.5(solid-js@1.9.18)':
+    dependencies:
+      csstype: 3.2.3
+      seroval: 1.9.1
+      seroval-plugins: 1.9.0(seroval@1.9.1)
+      solid-js: 1.9.18
 
   '@tailwindcss/node@4.3.5':
     dependencies:
@@ -3782,7 +3811,13 @@ snapshots:
     dependencies:
       seroval: 1.6.12
 
+  seroval-plugins@1.9.0(seroval@1.9.1):
+    dependencies:
+      seroval: 1.9.1
+
   seroval@1.6.12: {}
+
+  seroval@1.9.1: {}
 
   should-equal@2.0.0:
     dependencies:

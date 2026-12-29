@@ -11,7 +11,10 @@ RUN cp apps/web/dist/quality-manifest.json /tmp/quality-manifest.json && rm apps
 FROM nginx:1.30.9-alpine-slim@sha256:f8c02640176dd66d41b71105439a3cfd2de635700ffc8d82838f01b303325a64 AS runtime
 ARG SOURCE_REVISION
 LABEL org.opencontainers.image.title="FleetIQ UI" org.opencontainers.image.description="FleetIQ production static edge" org.opencontainers.image.source="https://github.com/stanimirivanov/fleetiq-ui" org.opencontainers.image.revision=$SOURCE_REVISION
-# Use the official package-owned native binary; no Go/JOSE overlay or APK download.
+# Keep the package-owned NGINX binary. Require the reviewed Alpine patch set.
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client \
+        --timeout 30 --repositories-file /dev/null --repository https://dl-cdn.alpinelinux.org/alpine/v3.24/main \
+    && apk info --installed busybox=1.37.0-r35 busybox-binsh=1.37.0-r35 ssl_client=1.37.0-r35
 RUN command -v nginx >/dev/null && command -v wget >/dev/null && mkdir -p /srv /usr/share/fleetiq /etc/fleetiq
 COPY --from=builder /workspace/apps/web/dist/ /srv/
 COPY --from=builder /tmp/quality-manifest.json /usr/share/fleetiq/quality-manifest.json

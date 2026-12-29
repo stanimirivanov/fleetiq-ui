@@ -21,7 +21,12 @@ The runtime is the official `nginx:1.30.9-alpine-slim` linux/amd64 manifest
 `sha256:f8c02640176dd66d41b71105439a3cfd2de635700ffc8d82838f01b303325a64`.
 Its native version and remote manifest are checked before adoption. Only the
 Node/pnpm frontend build remains: there is no rebuilt Go proxy or JOSE runtime.
-No APK packages are downloaded or modified in the production recipe.
+The pinned base ships BusyBox 1.37.0-r31. Until the official image incorporates
+the patch, the build upgrades only the installed busybox, busybox-binsh and
+ssl_client packages from Alpine's signed v3.24 main repository. All three must
+resolve to 1.37.0-r35. If the repository advances, review the new versions and
+repeat qualification. Remove the upgrade and its policy checks when a reviewed
+base contains the fixes. NGINX remains the original package-owned binary.
 
 The original-image scanner requires the package-owned NGINX OS inventory and
 rejects unexpected Go binaries; the runtime SPDX document must include NGINX.

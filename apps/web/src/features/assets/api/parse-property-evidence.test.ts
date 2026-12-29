@@ -211,3 +211,36 @@ test('accepts only sorted page-local indices for verified restore membership', (
     ),
   ).toThrow();
 });
+
+test.each(['estimated', 'anchored'])(
+  'rejects contradictory %s acquisition evidence',
+  (basis) => {
+    const c = wireChange();
+    const resolved = {
+      ...c,
+      event_time_basis: basis,
+      first_resolution_effective_at_ms: '1000',
+    };
+    expect(() => parsePropertyEvidence(resolved, request)).toThrow(
+      'The server response is invalid',
+    );
+    const source = { ...c.source, device_recorded_at_ms: null };
+    expect(() =>
+      parsePropertyEvidence(
+        { ...resolved, source, first_resolution_effective_at_ms: '999' },
+        request,
+      ),
+    ).toThrow('The server response is invalid');
+  },
+);
+test.each(['received_at', 'inferred'])(
+  'rejects incorrect or unknown basis %s',
+  (basis) => {
+    expect(() =>
+      parsePropertyEvidence(
+        { ...wireChange(), event_time_basis: basis },
+        request,
+      ),
+    ).toThrow('The server response is invalid');
+  },
+);

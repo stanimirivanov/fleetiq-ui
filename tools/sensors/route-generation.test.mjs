@@ -17,13 +17,17 @@ const spec = JSON.parse(
     'utf8',
   ),
 );
-test('consumer generation preserves every selected operation and referenced schema', () => {
+test('consumer generation preserves each non-streaming operation and referenced schema', () => {
   const before = JSON.stringify(spec);
   const patches = browserGenerationPatch(spec);
   assert.equal(JSON.stringify(spec), before);
   const paths = patches[0].value,
     components = patches[1].value;
   for (const { path, method, id } of BROWSER_OPERATIONS) {
+    if (id === 'streamCurrentProperty') {
+      assert.equal(paths[path], undefined);
+      continue;
+    }
     const expected = structuredClone(spec.paths[path][method]);
     if (
       [
@@ -110,4 +114,27 @@ test('recovery generation keeps retry and empty control targets disjoint', () =>
   const changed = structuredClone(spec);
   changed.components.schemas.WorkRecoveryCommand.allOf[0].else.properties.target.maxProperties = 1;
   assert.throws(() => recoveryCommandSchema(changed), /constraint changed/);
+});
+
+test('managed SSE stays required even without a duplicate generated stream client', () => {
+  const { path } = BROWSER_OPERATIONS.find(
+    ({ id }) => id === 'streamCurrentProperty',
+  );
+  const missing = structuredClone(spec);
+  delete missing.paths[path];
+  assert.throws(() => browserGenerationPatch(missing), /Missing consumed/);
+  const changed = structuredClone(spec);
+  delete changed.components.responses.PropertyLiveSucceeded.content[
+    'text/event-stream'
+  ];
+  assert.throws(() => browserGenerationPatch(changed), /managed SSE/);
+  const noCursor = structuredClone(spec);
+  noCursor.paths[path].get.parameters.pop();
+  assert.throws(() => browserGenerationPatch(noCursor), /managed SSE/);
+  const wrongWire = structuredClone(spec);
+  wrongWire.components.schemas.PropertyLiveStream.type = 'object';
+  assert.throws(() => browserGenerationPatch(wrongWire), /managed SSE/);
+  const unresolved = structuredClone(spec);
+  delete unresolved.components.schemas.PropertyLiveStream;
+  assert.throws(() => browserGenerationPatch(unresolved), /Missing referenced/);
 });

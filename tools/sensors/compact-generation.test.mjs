@@ -102,3 +102,34 @@ test('reused parameter constraints and defaults survive hoisting without alterin
   compactBrowserSchemas(components);
   assert.deepEqual(expand(components.parameters, components.schemas), before);
 });
+
+test('shares matching nullable constraints without widening distinct unions', () => {
+  const shape = { type: ['string', 'null'], minLength: 1, maxLength: 128 };
+  const mixed = { type: ['string', 'integer'], minLength: 1, maxLength: 128 };
+  const components = {
+    schemas: {
+      Page: {
+        type: 'object',
+        properties: {
+          first: { ...shape },
+          second: { ...shape },
+          required: { ...shape, type: 'string' },
+          mixed,
+          other: { ...mixed },
+          restricted: { ...shape, enum: ['rail', null] },
+        },
+      },
+    },
+  };
+  const before = structuredClone(components);
+  compactBrowserSchemas(components);
+  const fields = components.schemas.Page.properties;
+  assert.ok(fields.first.$ref);
+  assert.deepEqual(fields.first, fields.second);
+  assert.deepEqual(fields.mixed, mixed);
+  assert.deepEqual(fields.other, mixed);
+  assert.deepEqual(
+    expand(components.schemas.Page, components.schemas),
+    before.schemas.Page,
+  );
+});

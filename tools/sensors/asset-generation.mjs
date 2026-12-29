@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rmdir, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { compactGeneratedProblems } from './compact-problems.mjs';
+import { compactStructs } from './compact-structs.mjs';
 import {
   checkGenerationProvenance,
   generationProvenance,
@@ -95,7 +96,9 @@ export async function generateAssetContract({
     );
   }
   const generated = Buffer.from(
-    compactGeneratedProblems(bytes(result.stdout).toString('utf8')),
+    compactStructs(
+      compactGeneratedProblems(bytes(result.stdout).toString('utf8')),
+    ),
   );
   if (!generated.includes(Buffer.from('export const AssetPage =', 'utf8'))) {
     throw new Error('Generated contract has no AssetPage schema');

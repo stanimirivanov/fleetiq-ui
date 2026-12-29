@@ -165,6 +165,31 @@ export function browserGenerationPatch(spec) {
     for (const child of Object.values(value)) visit(child);
   };
   visit(paths);
+  // The managed SSE adapter owns cancellation, frame limits and cursors.
+  // Validate the entire reference graph before excluding its unused client.
+  const live = BROWSER_OPERATIONS.find(
+    (op) => op.id === 'streamCurrentProperty',
+  );
+  const operation = paths[live.path].get;
+  const response = operation.responses?.['200'];
+  const cursor = components.parameters?.['live-last-event-id'];
+  const stream =
+    components.responses?.PropertyLiveSucceeded?.content?.['text/event-stream'];
+  if (
+    !operation.parameters?.some(
+      (parameter) =>
+        parameter.$ref === '#/components/parameters/live-last-event-id',
+    ) ||
+    cursor?.name !== 'Last-Event-ID' ||
+    cursor.in !== 'header' ||
+    cursor.required !== false ||
+    components.schemas?.PropertyLiveStream?.type !== 'string' ||
+    response?.$ref !== '#/components/responses/PropertyLiveSucceeded' ||
+    stream?.schema?.$ref !== '#/components/schemas/PropertyLiveStream'
+  )
+    throw new Error('Review the managed SSE response contract.');
+  delete paths[live.path].get;
+  if (Object.keys(paths[live.path]).length === 0) delete paths[live.path];
   compactBrowserSchemas(components);
   return [
     { op: 'replace', path: '/paths', value: paths },

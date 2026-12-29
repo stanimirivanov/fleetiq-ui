@@ -24,7 +24,11 @@ export interface PropertyEvidence {
   readonly propertyVersion: number;
   readonly bindingId: string;
   readonly bindingRevision: string;
-  readonly eventTimeBasis: 'device_recorded' | 'received_at';
+  readonly eventTimeBasis:
+    | 'device_recorded'
+    | 'received_at'
+    | 'estimated'
+    | 'anchored';
   readonly eventAt: string;
   readonly effectiveAt: string;
   readonly knownAt: string;

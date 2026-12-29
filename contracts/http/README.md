@@ -2,8 +2,8 @@
 
 ## TL;DR
 
-Pin the backend-owned OpenAPI 3.1.1 baseline `1.0.0-baseline.39` from merged
-`fleetiq-platform` commit `a40217ae14c467ec91de163e46ced68590731f6b`.
+Pin the backend-owned OpenAPI 3.1.1 baseline `1.0.0-baseline.42` from merged
+`fleetiq-platform` commit `1d420b4c25c0dede2695245339f87632390a4693`.
 Its artifact path and exact SHA-256 are in [source.json](source.json).
 `pnpm contract:check` validates provenance and deterministic client output.
 The bundled snapshot is a partial `/api/v1` contract, not the whole platform API.
@@ -79,12 +79,14 @@ mock that does not match the published contract.
 
 ## Device commissioning and consumer generation
 
-The byte-identical bundle contains the broader backend API. The generated browser
-client includes only the 26 consumed operations registered in
-[the contract sensor](../../tools/sensors/asset-contract.mjs), plus their complete
-transitive schema closure. Administration operations outside this UI are retained
-in the upstream snapshot but are not added to browser code. Negative fixtures
-cover every consumed operation; missing references and selection drift fail closed.
+The byte-identical bundle contains the broader backend API.
+The [contract sensor](../../tools/sensors/asset-contract.mjs)
+checks all 50 consumed operations and generation follows their component
+references. The private generated client covers the 49 request/response
+operations. The [managed SSE adapter](#live-property-delivery) owns the live stream.
+The upstream snapshot retains administration operations outside the UI.
+Negative fixtures cover every consumed operation. Missing references and
+selection drift fail closed.
 
 Effect 4.0.5 cannot import JSON Schema `if/then/else`. The
 [generation adapter](../../tools/sensors/route-generation.mjs) validates the exact
@@ -119,9 +121,26 @@ followed by exact scope, range, kind/unit, event-time, age and ordering checks.
 Current state is independent of metadata review cutoffs. Separate snapshots/pages
 do not imply one transaction or complete unresolved/upstream coverage.
 
+The [platform history contract](https://github.com/stanimirivanov/fleetiq-platform/blob/1d420b4c25c0dede2695245339f87632390a4693/contracts/http/openapi/components/schemas/PropertyHistoryChange.yaml)
+defines four event-time bases. Current readings, history, provenance and live
+snapshots verify `device_recorded` against device UTC and `received_at` against
+receipt. For `estimated` and `anchored`, device UTC must be null and the event
+must match the first effective resolution time. Preserve the original receipt,
+knowledge time, output index and interpretation identity. Map positions still
+require two coherent device-recorded axes. Alert reads retain their separate
+evaluation contract. Neither new diagnostics operation enters the browser client.
+
+Qualify this reader before enabling boot-relative data. Older two-basis
+responses remain supported. Coordinate release pins with deployment and
+retain a compatible reader if rolling back while these records are readable.
+
 ## Live property delivery
 
 The exact-property `/live` sibling is consumed by the managed SSE adapter.
+Generation checks the operation, referenced response and stream media type
+before excluding the unused duplicate streaming methods. The pinned OpenAPI
+and [property subscription](../../apps/web/src/features/assets/api/property-subscription.ts)
+remain the sources for the route and actual transport behavior.
 Generated current/scalar schemas and maintained small event envelopes validate
 the response extension metadata. Full replacements may coalesce revisions;
 Last-Event-ID retains only the last successfully applied position. A reset

@@ -77,10 +77,10 @@ checker report with that variant. All deferred non-map code counts.
 The local qualification for [UI #158](https://github.com/stanimirivanov/fleetiq-ui/issues/158)
 measured the following sizes in bytes. Repeat on the exact release inputs.
 
-| Comparison | Non-map JS | Gzip JS | CSS | Gzip CSS |
-| --- | ---: | ---: | ---: | ---: |
-| Disabled | 475038 | 135943 | 39880 | 8225 |
-| Enabled | 499684 | 144476 | 39880 | 8225 |
+| Comparison | Non-map JS | Gzip JS |   CSS | Gzip CSS |
+| ---------- | ---------: | ------: | ----: | -------: |
+| Disabled   |     475038 |  135943 | 39880 |     8225 |
+| Enabled    |     499684 |  144476 | 39880 |     8225 |
 
 The UI owner must provide distinct signed image digests with provenance
 binding each compiled setting to its source revision. The deployment owner

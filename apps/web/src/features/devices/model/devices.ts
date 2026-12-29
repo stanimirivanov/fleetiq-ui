@@ -112,7 +112,10 @@ export interface DeviceGateway {
     options?: Options,
   ): Promise<DefinitionPage>;
   device(scope: Scope, options?: Options): Promise<Device>;
-  diagnostics(scope: Scope, options?: Options): Promise<Diagnostics>;
+  diagnostics(
+    scope: Pick<Scope, 'tenant' | 'device'>,
+    options?: Options,
+  ): Promise<Diagnostics>;
   route(scope: Scope, options?: Options): Promise<Route>;
   release(
     selection: Selection,

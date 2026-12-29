@@ -16,7 +16,11 @@ import {
   metadataHref,
   tenantContextChanges,
 } from '#features/assets';
-import { type DeviceGateway, DeviceProvider } from '#features/devices';
+import {
+  type DeviceGateway,
+  DeviceProvider,
+  FrameTrace,
+} from '#features/devices';
 import {
   OperatorTenantProvider,
   type OperatorTenantReader,
@@ -69,20 +73,23 @@ function MetadataWorkspaceBridge(props: WorkspaceProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const tenants = useOperatorTenants();
+  const actions = () => {
+    const s = tenants.state();
+    if (s.kind !== 'ready') return;
+    const id = new URLSearchParams(location.search).get('tenant');
+    return s.page.tenants.find((tenant) => tenant.id === id)?.actions;
+  };
   return (
     <MetadataReaderProvider
       reader={props.reader}
+      frameTrace={
+        import.meta.env.VITE_FLEETIQ_COMPARISON === 'true'
+          ? FrameTrace
+          : undefined
+      }
       bindings={props.bindings}
       commissioning={props.commissioning}
-      actions={() => {
-        const s = tenants.state();
-        return s.kind === 'ready'
-          ? s.page.tenants.find(
-              (t) =>
-                t.id === new URLSearchParams(location.search).get('tenant'),
-            )?.actions
-          : undefined;
-      }}
+      actions={actions}
       onUnauthorized={props.onUnauthorized}
       accessBlock={tenants.metadataBlock}
       accessRevision={tenants.state}
@@ -114,15 +121,9 @@ function MetadataWorkspaceBridge(props: WorkspaceProps) {
       <DeviceProvider
         gateway={props.devices}
         onUnauthorized={props.onUnauthorized}
-        actions={() => {
-          const s = tenants.state();
-          return s.kind === 'ready'
-            ? (s.page.tenants.find(
-                (t) =>
-                  t.id === new URLSearchParams(location.search).get('tenant'),
-              )?.actions ?? [])
-            : undefined;
-        }}
+        actions={() =>
+          tenants.state().kind === 'ready' ? (actions() ?? []) : undefined
+        }
         tenantControl={(selected) => (
           <OperatorTenantSelector
             selected={selected}
@@ -141,15 +142,7 @@ function MetadataWorkspaceBridge(props: WorkspaceProps) {
       >
         <AlertProvider
           actorId={props.actorId}
-          actions={() => {
-            const s = tenants.state();
-            return s.kind === 'ready'
-              ? s.page.tenants.find(
-                  (t) =>
-                    t.id === new URLSearchParams(location.search).get('tenant'),
-                )?.actions
-              : undefined;
-          }}
+          actions={actions}
           reader={props.alerts}
           onUnauthorized={props.onUnauthorized}
           tenantControl={(selected) => (

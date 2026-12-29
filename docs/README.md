@@ -15,6 +15,8 @@ homes rather than growing the root README.
 - [Connected browser identity decision](design-docs/0004-browser-safe-semantic-metadata.md):
   session ownership, managed transport, and temporal metadata limits.
 - [Testing](development/testing.md): component and browser gates, page objects, and executable guides.
+- [Compare and share readings](development/investigation-links.md#compare-and-share-readings)
+  covers the optional connected inspector controls and how to interpret gaps.
 - [Verification](development/verification.md): canonical inventory, scoped context,
   sensor qualification, evidence and external CI administration.
 - [Plans](PLANS.md): reviewable work and milestone mapping.

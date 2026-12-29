@@ -21,7 +21,10 @@ const messages: Record<RequestFailureKind, string> = {
 /** Retains only a trusted category, never an upstream exception or response. */
 export class RequestFailure extends Error {
   override readonly name = 'RequestFailure';
-  constructor(readonly kind: RequestFailureKind) {
+  constructor(
+    readonly kind: RequestFailureKind,
+    readonly reason?: 'throttled' | 'timeout',
+  ) {
     super(messages[kind]);
   }
 }

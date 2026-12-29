@@ -77,7 +77,7 @@ export function validateDockerfile(text, tools) {
   );
   for (const required of [
     'ARG BUILDKIT_SBOM_SCAN_STAGE=true',
-    'pnpm@12.5.1 --ignore-scripts',
+    'pnpm@12.16.1 --ignore-scripts',
     'pnpm install --frozen-lockfile && pnpm build',
     'COPY packaging/nginx/ /etc/fleetiq/',
     'COPY --from=builder /tmp/csp.conf /usr/share/fleetiq/csp.conf',

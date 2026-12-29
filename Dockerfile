@@ -2,7 +2,7 @@
 FROM node:24.18.0-bookworm-slim@sha256:6f7b03f7c2c8e2e784dcf9295400527b9b1270fd37b7e9a7285cf83b6951452d AS builder
 ARG BUILDKIT_SBOM_SCAN_STAGE=true
 WORKDIR /workspace
-RUN npm install --global pnpm@12.5.1 --ignore-scripts
+RUN npm install --global pnpm@12.16.1 --ignore-scripts
 COPY . .
 RUN pnpm install --frozen-lockfile && pnpm build
 RUN node tools/images/inline-csp.mjs apps/web/dist/index.html /tmp/csp.conf

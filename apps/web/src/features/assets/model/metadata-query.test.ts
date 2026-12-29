@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   assetSelectionChanges,
+  clearSnapshotSelection,
   metadataHref,
   readMetadataQuery,
   tenantContextChanges,
@@ -176,4 +177,22 @@ test('navigation removes an empty query and preserves only explicitly paired rev
   expect(params.get('binding')).toBe('new');
   expect(params.get('binding_revision')).toBe('7');
   expect(readMetadataQuery(`?${params}`).kind).toBe('ready');
+});
+
+test('leaving a comparison clears every ordered series on tenant, asset and Inspect navigation', () => {
+  const link =
+    context +
+    '&compare=v1&series=first&series=second&history_start=0&history_end=1';
+  for (const changes of [
+    tenantContextChanges('tenant-b'),
+    assetSelectionChanges('next'),
+    { ...clearSnapshotSelection(), property: 'current', property_version: '1' },
+  ]) {
+    const target = new URL(
+      metadataHref('/assets/next', link, changes),
+      'https://fleet.example',
+    );
+    for (const key of ['series', 'compare', 'history_start', 'history_end'])
+      expect(target.searchParams.has(key)).toBe(false);
+  }
 });

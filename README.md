@@ -12,7 +12,7 @@ location, telemetry, and alert contracts are developed.
 
 ## Start
 
-Use Node.js 24 or newer and pnpm 12.5.1.
+Use Node.js 24 or newer and pnpm 12.16.1.
 
 ```bash
 pnpm install --frozen-lockfile

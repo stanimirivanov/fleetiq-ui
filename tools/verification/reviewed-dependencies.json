@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "nodeMajor": 24,
-  "pnpm": "12.5.1",
+  "pnpm": "12.16.1",
   "tools": {
     "compiler": "7.0.2",
     "astParser": "6.0.3",

@@ -77,10 +77,13 @@ export function validateDockerfile(text, tools) {
   );
   for (const required of [
     'ARG BUILDKIT_SBOM_SCAN_STAGE=true',
-    'pnpm@12.5.1 --ignore-scripts',
+    'pnpm@12.16.1 --ignore-scripts',
     'pnpm install --frozen-lockfile && pnpm build',
     'COPY packaging/nginx/ /etc/fleetiq/',
     'COPY --from=builder /tmp/csp.conf /usr/share/fleetiq/csp.conf',
+    'RUN apk upgrade --no-cache busybox busybox-binsh ssl_client',
+    '--repositories-file /dev/null --repository https://dl-cdn.alpinelinux.org/alpine/v3.24/main',
+    '&& apk info --installed busybox=1.37.0-r35 busybox-binsh=1.37.0-r35 ssl_client=1.37.0-r35',
     'command -v nginx >/dev/null',
     'command -v wget >/dev/null',
     'STOPSIGNAL SIGQUIT',

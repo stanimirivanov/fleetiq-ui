@@ -156,6 +156,8 @@ export function tenantContextChanges(
 export function clearSnapshotSelection(): Record<string, null> {
   return Object.fromEntries(
     [
+      'compare',
+      'series',
       'binding_revision',
       ...snapshotCursorKeys,
       ...sourceQueryKeys,

@@ -1,6 +1,6 @@
 import { positiveId, validResolution } from './history-review';
 import type { DefinitionRef } from './metadata';
-import { isMillis, isToken } from './property-evidence';
+import { isToken, validHistoryWindow } from './property-evidence';
 export const evidenceKeys = [
   'property',
   'property_version',
@@ -52,10 +52,7 @@ export function readEvidenceQuery(
     end = p.get('history_end') ?? String(defaultEnd);
   if (
     p.has('history_start') !== p.has('history_end') ||
-    !isMillis(start) ||
-    !isMillis(end) ||
-    BigInt(end) <= BigInt(start) ||
-    BigInt(end) - BigInt(start) > 604800000n
+    !validHistoryWindow(start, end)
   )
     return { kind: 'invalid' };
   const manifest = p.get('history_manifest'),

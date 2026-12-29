@@ -71,6 +71,14 @@ export function validProperty(request: PropertyRequest): void {
   )
     throw new RequestFailure('invalid-request');
 }
+export function validHistoryWindow(start: string, end: string): boolean {
+  return (
+    isMillis(start) &&
+    isMillis(end) &&
+    BigInt(end) > BigInt(start) &&
+    BigInt(end) - BigInt(start) <= 604800000n
+  );
+}
 export function validHistory(request: HistoryRequest): void {
   validProperty(request);
   if (
@@ -78,10 +86,7 @@ export function validHistory(request: HistoryRequest): void {
       ![request.restore.manifestId, request.restore.generation].every(
         (s) => /^[1-9][0-9]*$/.test(s) && isMillis(s),
       )) ||
-    !isMillis(request.start) ||
-    !isMillis(request.end) ||
-    BigInt(request.end) <= BigInt(request.start) ||
-    BigInt(request.end) - BigInt(request.start) > 604800000n ||
+    !validHistoryWindow(request.start, request.end) ||
     !Number.isInteger(request.limit) ||
     request.limit < 1 ||
     request.limit > 100 ||

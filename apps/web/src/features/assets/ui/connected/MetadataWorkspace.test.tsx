@@ -12,6 +12,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { RequestFailure } from '#shared/model';
 import type { AssetPage } from '../../model/asset-catalogue';
 import type { MetadataReader } from '../../model/metadata';
+import { AssetInspectorPage } from '../AssetInspectorPage';
 import { ConnectedCatalogueView } from './ConnectedCatalogueView';
 import { ConnectedInspectorView } from './ConnectedInspectorView';
 import { MetadataReadContent } from './MetadataReadContent';
@@ -96,6 +97,7 @@ function mountRoute(
   reader: MetadataReader,
   initial: string,
   view: () => JSX.Element,
+  path = '*',
 ) {
   const history = createMemoryHistory();
   history.set({ value: initial });
@@ -108,7 +110,7 @@ function mountRoute(
         </MetadataReaderProvider>
       )}
     >
-      <Route path="*" component={view} />
+      <Route path={path} component={view} />
     </MemoryRouter>
   ));
   return { ...rendered, history };
@@ -119,6 +121,31 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 beforeEach(() => vi.stubGlobal('scrollTo', vi.fn()));
+
+const selection =
+  '&compare=v1&history_start=0&history_end=1&series=%5B%22asset-1%22%2C%22voltage%22%2C1%5D&series=%5B%22asset-1%22%2C%22current%22%2C1%5D';
+
+test.each([
+  [context + selection, 'Comparison unavailable'],
+  [`?tenant=tenant-a${selection}`, 'Invalid investigation'],
+  [`${context + selection}&property=voltage`, 'Invalid investigation'],
+  ['?preview=sample&investigate=start', 'Invalid investigation'],
+])(
+  'reserves comparison links without defaulting to another reading (%s)',
+  (search, heading) => {
+    const reader = readerWith();
+    const initial = `/assets/asset-1${search}`;
+    const view = mountRoute(
+      reader,
+      initial,
+      AssetInspectorPage,
+      '/assets/:assetId',
+    );
+    expect(screen.getByRole('heading', { name: heading })).toBeTruthy();
+    expect(view.history.get()).toBe(initial);
+    expect(reader.getAsset).not.toHaveBeenCalled();
+  },
+);
 
 test('requires tenant choice and initializes one explicit shared cutoff pair before reading', async () => {
   const reader = readerWith();

@@ -1,4 +1,4 @@
-/** One build, exact original OCI scan, real artifact checks, and owned cleanup. */
+/** Per variant, one build, exact original OCI scan, real artifact checks, and owned cleanup. */
 import {
   appendFileSync,
   mkdirSync,
@@ -8,6 +8,7 @@ import {
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { makeOwnedDirectory, plainAncestors } from '../security/owned.mjs';
+import { unchangedSource } from '../verification/source-state.mjs';
 import { inspectLayout } from './oci.mjs';
 import {
   CHECKS,
@@ -62,6 +63,7 @@ export function retainReports(directory, id) {
 }
 export async function qualify({ mode = 'full' } = {}) {
   const plan = qualificationMode(mode);
+  const comparison = mode === 'comparison';
   ensure(
     process.versions.node.split('.')[0] === '24',
     'Image qualification requires Node 24.',
@@ -127,6 +129,8 @@ export async function qualify({ mode = 'full' } = {}) {
         tools.platform,
         '--build-arg',
         `SOURCE_REVISION=${source.revision}`,
+        '--build-arg',
+        `FLEETIQ_IMAGE_COMPARISON=${comparison}`,
         '--tag',
         `${IMAGE}:qualify-${r.id}`,
         '--provenance',
@@ -155,7 +159,11 @@ export async function qualify({ mode = 'full' } = {}) {
     );
     cancel.check();
     stage = 'oci-metadata';
-    const artifact = inspectLayout(join(directory, 'layout'), source.revision);
+    const artifact = inspectLayout(
+      join(directory, 'layout'),
+      source.revision,
+      comparison,
+    );
     ensure(
       readJson(join(directory, 'build.json'))['containerimage.digest'] ===
         artifact.digest,
@@ -179,7 +187,13 @@ export async function qualify({ mode = 'full' } = {}) {
       stage = 'registry-import';
       loaded = await loadRuntime(tools, directory, artifact, r);
       stage = 'runtime';
-      const runtime = await qualifyRuntime(loaded, tools, directory, r);
+      const runtime = await qualifyRuntime(
+        loaded,
+        tools,
+        directory,
+        r,
+        comparison,
+      );
       record.bundle = {
         digest: `sha256:${hash(readFileSync(join(directory, 'reports/bundle.json')))}`,
       };
@@ -187,8 +201,8 @@ export async function qualify({ mode = 'full' } = {}) {
       stage = 'registry-roundtrip';
       await roundtrip(tools, directory, artifact, r, loaded);
       ensure(
-        inspectLayout(join(directory, 'roundtrip'), source.revision).digest ===
-          artifact.digest,
+        inspectLayout(join(directory, 'roundtrip'), source.revision, comparison)
+          .digest === artifact.digest,
         'Registry changed the complete OCI index.',
       );
       record.checks.push('registry-roundtrip');
@@ -258,18 +272,28 @@ export async function qualify({ mode = 'full' } = {}) {
     if (!failure && cleanupErrors.length) failure = cleanupErrors[0];
   }
   if (failure) throw failure;
-  if (process.env.GITHUB_OUTPUT)
-    appendFileSync(
-      process.env.GITHUB_OUTPUT,
-      `directory=${directory.replaceAll('\\', '/')}\n`,
-    );
   console.log(
     plan.securityOnly
       ? `Image security preflight passed: ${record.image.digest}; full image qualification remains required.`
       : `UX image qualified: ${record.image.digest}`,
   );
+  return { directory, record };
+}
+
+export async function qualifyPair(build = qualify) {
+  const { record: enabled } = await build({ mode: 'comparison' });
+  const { record: disabled, directory } = await build({ mode: 'full' });
+  ensure(
+    unchangedSource(enabled.source, disabled.source) &&
+      enabled.image.digest !== disabled.image.digest &&
+      enabled.image.manifest !== disabled.image.manifest &&
+      enabled.image.config !== disabled.image.config &&
+      enabled.bundle.digest !== disabled.bundle.digest,
+    'Expected a distinct image pair from identical UI sources.',
+  );
   return directory;
 }
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
@@ -279,7 +303,13 @@ if (
       process.argv.length === 2,
       'Unexpected image qualification arguments.',
     );
-    await qualify();
+    // Only the disabled image may be handed to the ordinary publisher.
+    const directory = await qualifyPair();
+    if (process.env.GITHUB_OUTPUT)
+      appendFileSync(
+        process.env.GITHUB_OUTPUT,
+        `directory=${directory.replaceAll('\\', '/')}\n`,
+      );
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

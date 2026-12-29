@@ -4,6 +4,7 @@ import { join, resolve, sep } from 'node:path';
 import { hash, SOURCE } from '../policy.mjs';
 export function layoutFixture({
   source = SOURCE,
+  comparison = 'false',
   provenanceSource = `${SOURCE}.git`,
 } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'fleetiq-image-oci-'));
@@ -32,6 +33,7 @@ export function layoutFixture({
       StopSignal: 'SIGQUIT',
       Entrypoint: ['/usr/local/bin/fleetiq-edge'],
       Labels: {
+        'io.fleetiq.ui.comparison': comparison,
         'org.opencontainers.image.revision': revision,
         'org.opencontainers.image.source': source,
       },

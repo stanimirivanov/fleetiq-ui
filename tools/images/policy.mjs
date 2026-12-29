@@ -76,6 +76,9 @@ export function validateDockerfile(text, tools) {
     'Image bases differ from reviewed tools.',
   );
   for (const required of [
+    'ARG FLEETIQ_IMAGE_COMPARISON=false\nFROM node:',
+    'ARG FLEETIQ_IMAGE_COMPARISON\nRUN pnpm install',
+    'ARG FLEETIQ_IMAGE_COMPARISON\nLABEL io.fleetiq.ui.comparison=$FLEETIQ_IMAGE_COMPARISON',
     'ARG BUILDKIT_SBOM_SCAN_STAGE=true',
     'pnpm@12.16.1 --ignore-scripts',
     'pnpm install --frozen-lockfile && pnpm build',
@@ -98,7 +101,7 @@ export function validateDockerfile(text, tools) {
     'Environment/credential build inputs are prohibited.',
   );
 }
-export function validateRuntime(config, revision) {
+export function validateRuntime(config, revision, comparison = false) {
   ensure(
     config.os === 'linux' && config.architecture === 'amd64',
     'Unsupported image platform.',
@@ -114,6 +117,11 @@ export function validateRuntime(config, revision) {
     config.config.Labels?.['org.opencontainers.image.source'] === SOURCE &&
       config.config.Labels?.['org.opencontainers.image.revision'] === revision,
     'Image source labels differ.',
+  );
+  ensure(
+    typeof comparison === 'boolean' &&
+      config.config.Labels?.['io.fleetiq.ui.comparison'] === String(comparison),
+    'Image comparison setting differs.',
   );
   ensure(
     !config.config.Env?.some(

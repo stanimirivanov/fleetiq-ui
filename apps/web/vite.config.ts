@@ -9,6 +9,15 @@ import coverageScope from '../../tools/quality/coverage-scope.json' with {
 import { connectedDevelopment } from './connected-dev.ts';
 
 export default defineConfig(({ mode, command, isPreview }) => {
+  const comparison =
+    command === 'build' ? process.env.FLEETIQ_IMAGE_COMPARISON : undefined;
+  if (
+    comparison !== undefined &&
+    comparison !== 'true' &&
+    comparison !== 'false'
+  ) {
+    throw new Error('Expected a true or false image comparison setting.');
+  }
   const connected = connectedDevelopment(
     process.env.FLEETIQ_CONNECTED_ORIGIN,
     command,
@@ -17,6 +26,13 @@ export default defineConfig(({ mode, command, isPreview }) => {
   );
   return {
     server: connected.server,
+    define:
+      comparison === undefined
+        ? {}
+        : {
+            'import.meta.env.VITE_FLEETIQ_COMPARISON':
+              JSON.stringify(comparison),
+          },
     // Component tests do not run a hot-reload server.
     plugins: [
       ...(connected.plugin ? [connected.plugin] : []),

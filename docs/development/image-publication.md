@@ -2,7 +2,8 @@
 
 ## TL;DR
 
-D03 produces one linux/amd64 UX/static-edge OCI image from this repository.
+D03 qualifies two linux/amd64 UX/static-edge images from the same sources.
+Only the default image with signal comparison disabled can be published.
 Run `pnpm image:qualify` with Docker and Chromium installed. PR CI qualifies but
 cannot publish. An administrator/maintainer manually requests publication of the
 exact current merged main SHA; that operation reruns UX gates and publishes the
@@ -131,10 +132,35 @@ startup without arbitrary inline JavaScript. Solid's inline styles remain allowe
 
 The image group runs producer fixtures, recipe/context/publication policy and the
 real artifact qualification. Existing acceptance, browser and browser-quality
-groups remain independently required. The producer:
+groups remain independently required.
+
+### Comparison and rollback
+
+The Docker build argument `FLEETIQ_IMAGE_COMPARISON` accepts only `true`
+or `false` and defaults to `false`. Vite compiles the setting. The runtime
+has no feature switch. Qualification checks the `io.fleetiq.ui.comparison`
+label both before and after the registry round trip. It also checks the
+private module graph copied from the running container for comparison and
+sharing code. Both variants must fit all existing size limits.
+
+`pnpm image:qualify` builds the enabled image first and the disabled image
+second. Both must pass the full checks below with identical source state
+and distinct index, runtime manifest, config and bundle digests. Only then
+does the workflow receive the disabled directory. The enabled report uses
+`fleetiq-ui-comparison-qualification.v1`, which ordinary publication rejects.
+The separate security preflight still checks just the default image.
+
+For [installed qualification](https://github.com/stanimirivanov/fleetiq-deploy/issues/239),
+retain each source revision, setting, image digest and qualification report.
+The release owners must separately approve signing and delivery of the
+enabled and rollback images and the compatible platform. The installation
+owner verifies those signed inputs before changing release selection.
+Neither this job nor the manual default publisher supplies that signed pair.
+
+### Checks for each image
 
 1. Proves the real remote-manifest CLI controls and verifies all remote pins.
-2. Builds once with locked JavaScript and Go dependencies and digest-pinned inputs.
+2. Builds once with the frozen JavaScript lockfile and digest-pinned inputs.
 3. Checks source labels, the complete OCI index, SPDX runtime/builder coverage,
    npm builder packages and SLSA v1 source/subject agreement.
 4. Copies that complete index to an owned private registry. A standard Skopeo

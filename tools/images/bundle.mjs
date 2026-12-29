@@ -59,3 +59,16 @@ export function validateBundleEvidence(report) {
       'Lazy map bundle evidence is missing or exceeds reviewed budgets.',
     );
 }
+
+export function validateComparisonGraph(modules, comparison) {
+  const prefix = 'apps/web/src/features/assets/ui/connected/comparison/';
+  const workspace = modules.filter((name) => name.startsWith(prefix));
+  ensure(
+    comparison
+      ? ['ComparisonView.tsx', 'ShareInvestigation.tsx'].every((name) =>
+          workspace.includes(prefix + name),
+        )
+      : workspace.length === 0,
+    'Served investigation workspace differs from the image setting.',
+  );
+}

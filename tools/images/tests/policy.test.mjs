@@ -77,6 +77,14 @@ test('floating tools, root images and environment-specific browser builds fail',
   }
   for (const bad of [
     recipe.replace('USER 10001:10001', 'USER root'),
+    recipe.replace(
+      'ARG FLEETIQ_IMAGE_COMPARISON=false',
+      'ARG FLEETIQ_IMAGE_COMPARISON=true',
+    ),
+    recipe.replace(
+      'io.fleetiq.ui.comparison=$FLEETIQ_IMAGE_COMPARISON',
+      'io.fleetiq.ui.comparison=false',
+    ),
     recipe.replace('--frozen-lockfile', ''),
     recipe.replace('COPY packaging/nginx/ /etc/fleetiq/', ''),
     recipe.replace(

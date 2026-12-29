@@ -32,7 +32,7 @@ function blob(layout, descriptor) {
   );
   return { json: JSON.parse(bytes), bytes };
 }
-export function inspectLayout(layout, revision) {
+export function inspectLayout(layout, revision, comparison = false) {
   const index = readJson(join(layout, 'index.json'));
   ensure(
     index.schemaVersion === 2 && index.manifests?.length === 1,
@@ -59,7 +59,7 @@ export function inspectLayout(layout, revision) {
   );
   const manifest = blob(layout, image).json;
   const config = blob(layout, manifest.config).json;
-  validateRuntime(config, revision);
+  validateRuntime(config, revision, comparison);
   const statements = blob(layout, attestation).json.layers.map((layer) =>
     blob(layout, layer),
   );

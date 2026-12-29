@@ -1,15 +1,19 @@
 # syntax=docker/dockerfile:1.28.0@sha256:bb22d9815c728170f72750f4e5b0d672e06176142e1d602c7e66c050100b7e5b
+ARG FLEETIQ_IMAGE_COMPARISON=false
 FROM node:24.18.0-bookworm-slim@sha256:6f7b03f7c2c8e2e784dcf9295400527b9b1270fd37b7e9a7285cf83b6951452d AS builder
 ARG BUILDKIT_SBOM_SCAN_STAGE=true
 WORKDIR /workspace
 RUN npm install --global pnpm@12.16.1 --ignore-scripts
 COPY . .
+ARG FLEETIQ_IMAGE_COMPARISON
 RUN pnpm install --frozen-lockfile && pnpm build
 RUN node tools/images/inline-csp.mjs apps/web/dist/index.html /tmp/csp.conf
 # Keep graph evidence outside the public document root.
 RUN cp apps/web/dist/quality-manifest.json /tmp/quality-manifest.json && rm apps/web/dist/quality-manifest.json
 FROM nginx:1.30.9-alpine-slim@sha256:f8c02640176dd66d41b71105439a3cfd2de635700ffc8d82838f01b303325a64 AS runtime
 ARG SOURCE_REVISION
+ARG FLEETIQ_IMAGE_COMPARISON
+LABEL io.fleetiq.ui.comparison=$FLEETIQ_IMAGE_COMPARISON
 LABEL org.opencontainers.image.title="FleetIQ UI" org.opencontainers.image.description="FleetIQ production static edge" org.opencontainers.image.source="https://github.com/stanimirivanov/fleetiq-ui" org.opencontainers.image.revision=$SOURCE_REVISION
 # Keep the package-owned NGINX binary. Require the reviewed Alpine patch set.
 RUN apk upgrade --no-cache busybox busybox-binsh ssl_client \

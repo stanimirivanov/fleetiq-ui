@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { qualifyBrowser } from './browser.mjs';
-import { inspectRuntimeBundle } from './bundle.mjs';
+import { inspectRuntimeBundle, validateComparisonGraph } from './bundle.mjs';
 import { inlineScriptHashes } from './inline-csp.mjs';
 import { ensure, hash } from './policy.mjs';
 import { docker, jsonDocker } from './process.mjs';
@@ -19,7 +19,13 @@ const restrictions = [
   '--tmpfs',
   '/tmp:rw,noexec,nosuid,size=32m',
 ];
-export async function qualifyRuntime(loaded, tools, directory, resources) {
+export async function qualifyRuntime(
+  loaded,
+  tools,
+  directory,
+  resources,
+  comparison,
+) {
   validateLoadedIdentity(
     (await jsonDocker(['image', 'inspect', loaded.image]))[0],
     loaded,
@@ -71,6 +77,7 @@ export async function qualifyRuntime(loaded, tools, directory, resources) {
   const graph = JSON.parse(
     readFileSync(join(bundle.root, 'quality-manifest.json'), 'utf8'),
   );
+  validateComparisonGraph(graph.modules, comparison);
   const contract = {
     index: hash(readFileSync(join(bundle.root, 'index.html'))),
     cspHashes: inlineScriptHashes(

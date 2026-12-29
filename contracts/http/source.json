@@ -1,7 +1,7 @@
 {
   "repository": "fleetiq-platform",
   "remote": "https://github.com/stanimirivanov/fleetiq-platform",
-  "commit": "a40217ae14c467ec91de163e46ced68590731f6b",
+  "commit": "1d420b4c25c0dede2695245339f87632390a4693",
   "path": "contracts/http/dist/openapi.json",
-  "sha256": "da4bcd28f497adbbfd2ca10f6280cb233480190bc98ef54bd60211e3465d106d"
+  "sha256": "a7d19a598d8f2b06c480457efe79580e0cb97e7d75dc7eaf755671d63a68f328"
 }

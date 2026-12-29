@@ -1,7 +1,12 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { type BrowserApi, createBrowserApi } from '#shared/api';
 import { createTelemetryReader } from './live-telemetry-reader';
-import { request, wireChange, wireCurrent } from './tests/evidence-fixture';
+import {
+  eventCases,
+  request,
+  wireChange,
+  wireCurrent,
+} from './tests/evidence-fixture';
 
 const owned: BrowserApi[] = [];
 afterEach(async () => {
@@ -45,6 +50,27 @@ test('uses the managed same-origin session for current/history/exact reads', asy
     ).bindingId,
   ).toBe('binding-1');
 });
+test.each(eventCases)(
+  'preserves $basis evidence across managed reads',
+  async ({ scope, snapshot, change, window, expected }) => {
+    const current = await setup(snapshot).reader.current(scope);
+    expect(current.item?.change).toMatchObject(expected);
+    const page = await setup({
+      changes: [change],
+      next_after: null,
+    }).reader.history({
+      ...scope,
+      ...window,
+      limit: 50,
+    });
+    expect(page.changes).toEqual([current.item?.change]);
+    const exact = await setup(change).reader.interpretation({
+      ...scope,
+      interpretation: change.interpretation,
+    });
+    expect(exact).toEqual(current.item?.change);
+  },
+);
 test('preserves denied and invalid categories and does not request invalid contexts', async () => {
   const denied = setup({}, 403);
   await expect(denied.reader.current(request)).rejects.toMatchObject({

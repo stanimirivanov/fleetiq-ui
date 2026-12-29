@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "FleetIQ HTTP UI baseline",
-    "version": "1.0.0-baseline.39",
+    "version": "1.0.0-baseline.42",
     "description": "Backend-owned, versioned subset of the /api/v1 HTTP surface for asset identity, semantic metadata reads, and actor administration. Other implemented routes are intentionally not yet described here. Protected routes use configured workload bearer or provider-neutral OIDC browser sessions. Modes are mutually exclusive; metadata reads check current identity and tenant metadata.read policy. Operator tenant discovery returns advisory current grants without authorizing operations. Actor administration requires exact platform identity.manage and browser mutation protection. Platform-grant administration requires exact platform.access.manage authority. Tenant grant administration requires exact tenant access.manage authority. Semantic definition publication requires exact metadata.manage; bounded catalogues require metadata.read. Asset and communication-device registration require exact metadata.manage and atomically record original actor/time evidence. Relationship and signal-binding revision commands preserve immutable temporal lineage with original actor attribution and exact retry resolution. Protocol artifact registration and isolated policy-versioned admission require separate exact protocol.manage; neither activates a device. Property history and exact interpretation provenance require separately delegated telemetry.read; baseline.16 expands the closed action vocabulary without upgrading grants. Calculator configuration reads require metadata.read and revision/activation writes require separate analytics.manage; baseline.22 expands discovery to six actions without implicit grants."
   },
   "servers": [
@@ -1745,6 +1745,92 @@
         "responses": {
           "200": {
             "$ref": "#/components/responses/IngestionDiagnosticsSucceeded"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ProtocolPackageForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{tenant_id}/assets/{asset_id}/ingestion-diagnostics/mqtt": {
+      "get": {
+        "operationId": "getDeviceMqttDiagnostics",
+        "summary": "Inspect subscriber observations alongside sampled device receipts and replay progress",
+        "description": "Requires current tenant protocol.manage. One database snapshot covers the last adapter attempt for this communication device and the existing bounded all-transport ingestion sample. A subscriber observation never attests publisher or asset liveness. No broker labels, gateway claims, topics, event keys, payloads or credentials are returned. All responses are no-store.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/protocol-tenant-id"
+          },
+          {
+            "$ref": "#/components/parameters/exact-asset-id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/MqttDiagnosticsSucceeded"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ProtocolPackageForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{tenant_id}/assets/{asset_id}/ingestion-diagnostics/canrover": {
+      "get": {
+        "operationId": "getDeviceCanroverDiagnostics",
+        "summary": "Inspect bounded CANRover receipt, quarantine and recovery progress",
+        "description": "Requires current tenant protocol.manage and an exact registered communication device. One database snapshot returns independent samples of at most eight entries each. A receipt observation means the broker acknowledged the application receipt. No device delivery, liveness or telemetry freshness follows. All responses are no-store.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/protocol-tenant-id"
+          },
+          {
+            "$ref": "#/components/parameters/exact-asset-id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CanroverDiagnosticsSucceeded"
           },
           "400": {
             "$ref": "#/components/responses/InvalidRequest"
@@ -7304,11 +7390,13 @@
             "maxLength": 128
           },
           "output_index": {
+            "description": "Stable zero-based output position. CANRover v1 reserves 2048 positions per decode revision. The revision is one plus the integer quotient of output_index by 2048. The remainder is the ordinal among emitted values in that revision.",
             "type": "integer",
             "minimum": 0,
             "maximum": 4294967295
           },
           "device_recorded_at_ms": {
+            "description": "Device-supplied UTC only. Null for boot-relative time.",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/HistoryMillis"
@@ -7381,8 +7469,11 @@
             "type": "string",
             "enum": [
               "device_recorded",
-              "received_at"
-            ]
+              "received_at",
+              "estimated",
+              "anchored"
+            ],
+            "description": "device_recorded uses device UTC and received_at uses host receipt. For CANRover boot-relative samples, estimated uses a bounded time estimate and anchored uses the device boot's UTC correspondence. Both leave source.device_recorded_at_ms null and use the resolved acquisition for event_at_ms and first_resolution_effective_at_ms."
           },
           "event_at_ms": {
             "$ref": "#/components/schemas/HistoryMillis"
@@ -7413,7 +7504,69 @@
           "source": {
             "$ref": "#/components/schemas/PropertyHistorySource"
           }
-        }
+        },
+        "examples": [
+          {
+            "interpretation": "v1.7b226d6573736167655f6964223a2273616d706c65222c227061636b6167655f6964223a2262617474657279222c227061636b6167655f76657273696f6e223a2231222c226f75747075745f696e646578223a302c2262696e64696e675f6964223a226d6f64652d6f6c64222c227265766973696f6e223a2231222c226261736973223a22657374696d61746564227d",
+            "tenant_id": "tenant-a",
+            "asset_id": "original",
+            "property_id": "mode",
+            "property_version": 1,
+            "binding_id": "mode-old",
+            "binding_revision": "1",
+            "event_time_basis": "estimated",
+            "event_at_ms": "1798106399010",
+            "first_resolution_effective_at_ms": "1798106399010",
+            "first_resolution_known_at_ms": "1798106400050",
+            "value": {
+              "kind": "integer",
+              "value": "4"
+            },
+            "source_unit": "1",
+            "quality": "good",
+            "source": {
+              "message_id": "sample",
+              "protocol_package_id": "battery",
+              "protocol_package_version": "1",
+              "output_index": 0,
+              "device_asset_id": "device-a",
+              "endpoint_id": "a1",
+              "signal_id": "battery.mode",
+              "device_recorded_at_ms": null,
+              "received_at_ms": "1798106400050"
+            }
+          },
+          {
+            "interpretation": "v1.7b226d6573736167655f6964223a2273616d706c65222c227061636b6167655f6964223a2262617474657279222c227061636b6167655f76657273696f6e223a2231222c226f75747075745f696e646578223a323034382c2262696e64696e675f6964223a226d6f64652d6f6c64222c227265766973696f6e223a2231222c226261736973223a22616e63686f726564227d",
+            "tenant_id": "tenant-a",
+            "asset_id": "original",
+            "property_id": "mode",
+            "property_version": 1,
+            "binding_id": "mode-old",
+            "binding_revision": "1",
+            "event_time_basis": "anchored",
+            "event_at_ms": "1798105668010",
+            "first_resolution_effective_at_ms": "1798105668010",
+            "first_resolution_known_at_ms": "1798106402098",
+            "value": {
+              "kind": "integer",
+              "value": "4"
+            },
+            "source_unit": "1",
+            "quality": "good",
+            "source": {
+              "message_id": "sample",
+              "protocol_package_id": "battery",
+              "protocol_package_version": "1",
+              "output_index": 2048,
+              "device_asset_id": "device-a",
+              "endpoint_id": "a1",
+              "signal_id": "battery.mode",
+              "device_recorded_at_ms": null,
+              "received_at_ms": "1798106400050"
+            }
+          }
+        ]
       },
       "PropertyHistoryCoverage": {
         "type": "object",
@@ -7505,6 +7658,783 @@
               "minimum": 0,
               "maximum": 99
             }
+          }
+        }
+      },
+      "CanroverAcceptance": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "record",
+          "received_at_ms",
+          "qos",
+          "recovery",
+          "outcome",
+          "application",
+          "drop"
+        ],
+        "properties": {
+          "record": {
+            "$ref": "#/components/schemas/CanroverRecord"
+          },
+          "received_at_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "qos": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "First copy only. A QoS 0 copy cannot earn a receipt."
+          },
+          "recovery": {
+            "type": "boolean"
+          },
+          "outcome": {
+            "type": "string",
+            "const": "accepted"
+          },
+          "application": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "queued",
+              "leased",
+              "expired",
+              "completed",
+              null
+            ],
+            "description": "State of the application handoff. Null for telemetry batches."
+          },
+          "drop": {
+            "description": "Final device drop report only. Reissues can overlap.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CanroverDropReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "CanroverDiagnostics": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "observed_at_ms",
+          "adapter",
+          "status",
+          "telemetry_freshness",
+          "records",
+          "quarantines",
+          "receipts",
+          "checks",
+          "outbox_head"
+        ],
+        "properties": {
+          "observed_at_ms": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Database clock for the snapshot, in Unix milliseconds."
+          },
+          "adapter": {
+            "description": "Subscriber hop only. Evaluate fresh against this response's observed_at_ms.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MqttAdapterObservation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "description": "Last applied status, absent before the first report.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CanroverStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "telemetry_freshness": {
+            "type": "string",
+            "const": "not_observed"
+          },
+          "records": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "First acceptances verified among the eight newest raw arrivals in descending host arrival and stable key order.",
+            "required": [
+              "items",
+              "missing_events",
+              "truncated"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                  "$ref": "#/components/schemas/CanroverAcceptance"
+                }
+              },
+              "missing_events": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 8,
+                "description": "Raw rows in this window without event evidence. Excluded from items and never counted as terminal."
+              },
+              "truncated": {
+                "type": "boolean",
+                "description": "At least one earlier raw arrival fell outside the eight-row window."
+              }
+            }
+          },
+          "quarantines": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Individual rejected copies in descending arrival and delivery order.",
+            "required": [
+              "items",
+              "truncated"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                  "$ref": "#/components/schemas/CanroverQuarantine"
+                }
+              },
+              "truncated": {
+                "type": "boolean",
+                "description": "At least one earlier entry fell outside the sample."
+              }
+            }
+          },
+          "receipts": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Best-effort timings in descending observation order, independent of the other samples.",
+            "required": [
+              "items",
+              "truncated"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                  "$ref": "#/components/schemas/CanroverReceipt"
+                }
+              },
+              "truncated": {
+                "type": "boolean",
+                "description": "At least one earlier entry fell outside the sample."
+              }
+            }
+          },
+          "checks": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Eligible status decisions in descending status order, E before T.",
+            "required": [
+              "items",
+              "truncated"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                  "$ref": "#/components/schemas/CanroverSequenceCheck"
+                }
+              },
+              "truncated": {
+                "type": "boolean",
+                "description": "At least one earlier entry fell outside the sample."
+              }
+            }
+          },
+          "outbox_head": {
+            "description": "Oldest unfinished cursor across all history, null if none is pending.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CanroverOutboxHead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "examples": [
+          {
+            "observed_at_ms": 1798106430000,
+            "adapter": null,
+            "status": {
+              "received_at_ms": 1798106400000,
+              "advanced": true,
+              "queue_stuck_since_ms": null,
+              "expires_at_ms": 1798106520000,
+              "within_heartbeat_window": true
+            },
+            "telemetry_freshness": "not_observed",
+            "records": {
+              "items": [],
+              "missing_events": 0,
+              "truncated": false
+            },
+            "quarantines": {
+              "items": [],
+              "truncated": false
+            },
+            "receipts": {
+              "items": [],
+              "truncated": false
+            },
+            "checks": {
+              "items": [
+                {
+                  "received_at_ms": 1798106400000,
+                  "ring": "e",
+                  "boot": 412,
+                  "epoch_boot": 0,
+                  "oldest": 0,
+                  "next": 0,
+                  "checked_until": 0,
+                  "open_drop": null,
+                  "lost": [],
+                  "loss_event_ms": null
+                },
+                {
+                  "received_at_ms": 1798106400000,
+                  "ring": "t",
+                  "boot": 412,
+                  "epoch_boot": 0,
+                  "oldest": 3,
+                  "next": 3,
+                  "checked_until": 3,
+                  "open_drop": null,
+                  "lost": [
+                    [
+                      0,
+                      2
+                    ]
+                  ],
+                  "loss_event_ms": 1798106400000
+                }
+              ],
+              "truncated": false
+            },
+            "outbox_head": {
+              "record": null,
+              "revision": null,
+              "loss_ring": "t",
+              "loss_event_ms": 1798106400000,
+              "received_at_ms": 1798106400000,
+              "age_ms": 29000,
+              "acknowledged": 0,
+              "total": 1
+            }
+          }
+        ]
+      },
+      "CanroverDropReport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ring",
+          "first",
+          "last",
+          "records",
+          "stuck"
+        ],
+        "properties": {
+          "ring": {
+            "type": "string",
+            "enum": [
+              "e",
+              "t"
+            ]
+          },
+          "first": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "last": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "records": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "stuck": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        },
+        "description": "Inclusive affected range, actual drops and the subset previously reported stuck."
+      },
+      "CanroverOutboxHead": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "record",
+          "revision",
+          "loss_ring",
+          "loss_event_ms",
+          "received_at_ms",
+          "age_ms",
+          "acknowledged",
+          "total"
+        ],
+        "properties": {
+          "record": {
+            "description": "Originating queue position, null for a loss.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CanroverRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Decoded revision for a telemetry turn, otherwise null."
+          },
+          "loss_ring": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "e",
+              "t",
+              null
+            ]
+          },
+          "loss_event_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 1577836800000,
+            "maximum": 4102444800000,
+            "description": "Stable data.lost event clock in Unix milliseconds. Match with loss_ring within this device. Null for a turn."
+          },
+          "received_at_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "age_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0,
+            "description": "Database time since enqueue, null for unknown or future enqueue times."
+          },
+          "acknowledged": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 131072
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 131073
+          }
+        }
+      },
+      "CanroverQuarantine": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "record",
+          "received_at_ms",
+          "qos",
+          "recovery",
+          "disposition",
+          "outcome",
+          "winner"
+        ],
+        "properties": {
+          "record": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CanroverRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "received_at_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "qos": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "recovery": {
+            "type": "boolean"
+          },
+          "disposition": {
+            "type": "string",
+            "enum": [
+              "first",
+              "stored",
+              "repeat",
+              "conflict",
+              "unverified"
+            ],
+            "description": "A stored first rejection can only be quarantined. Unverified copies have no terminal key."
+          },
+          "outcome": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "quarantined",
+              null
+            ],
+            "description": "Committed disposition of this copy, independent of receipt eligibility."
+          },
+          "winner": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "accepted",
+              "quarantined",
+              null
+            ],
+            "description": "Original terminal outcome. A conflicting copy cannot replace it."
+          }
+        }
+      },
+      "CanroverRange": {
+        "type": "array",
+        "description": "Inclusive first and last sequence, in order.",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      },
+      "CanroverReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "record",
+          "received_at_ms",
+          "outcome",
+          "recovery",
+          "latency_ms"
+        ],
+        "properties": {
+          "record": {
+            "$ref": "#/components/schemas/CanroverRecord"
+          },
+          "received_at_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Arrival of this QoS 1 attempt, independent of first acceptance."
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "quarantined"
+            ]
+          },
+          "recovery": {
+            "type": "boolean"
+          },
+          "latency_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "description": "Monotonic elapsed milliseconds from subscriber input to successful receipt PUBACK."
+          }
+        }
+      },
+      "CanroverRecord": {
+        "type": "object",
+        "description": "Original position within the selected device assignment. Retries preserve all three fields.",
+        "additionalProperties": false,
+        "required": [
+          "ring",
+          "boot",
+          "sequence"
+        ],
+        "properties": {
+          "ring": {
+            "type": "string",
+            "enum": [
+              "e",
+              "t"
+            ]
+          },
+          "boot": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "CanroverSequenceCheck": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "received_at_ms",
+          "ring",
+          "boot",
+          "epoch_boot",
+          "oldest",
+          "next",
+          "checked_until",
+          "open_drop",
+          "lost",
+          "loss_event_ms"
+        ],
+        "properties": {
+          "received_at_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "ring": {
+            "type": "string",
+            "enum": [
+              "e",
+              "t"
+            ]
+          },
+          "boot": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "epoch_boot": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "oldest": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "next": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "checked_until": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "description": "Exclusive settled frontier for this decision."
+          },
+          "open_drop": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CanroverRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lost": {
+            "type": "array",
+            "description": "Disjoint unexpected gaps confirmed by this decision only.",
+            "maxItems": 64,
+            "items": {
+              "$ref": "#/components/schemas/CanroverRange"
+            }
+          },
+          "loss_event_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 1577836800000,
+            "maximum": 4102444800000,
+            "description": "Stable data.lost event clock in Unix milliseconds, unique for this device and ring. Null without confirmed loss."
+          }
+        }
+      },
+      "CanroverStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "received_at_ms",
+          "advanced",
+          "queue_stuck_since_ms",
+          "expires_at_ms",
+          "within_heartbeat_window"
+        ],
+        "properties": {
+          "received_at_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "advanced": {
+            "type": "boolean",
+            "description": "Progress after the first snapshot on the connection."
+          },
+          "queue_stuck_since_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0,
+            "description": "Host arrival that raised the outstanding queue.stuck alert. Persists through Wills and expiry."
+          },
+          "expires_at_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0,
+            "description": "Exclusive host arrival age limit, null on overflow."
+          },
+          "within_heartbeat_window": {
+            "type": "boolean",
+            "description": "Host arrival within two heartbeat periods. No current device state or liveness inference."
+          }
+        }
+      },
+      "MqttDiagnostics": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ingestion",
+          "mqtt_message_ids",
+          "adapter"
+        ],
+        "properties": {
+          "ingestion": {
+            "$ref": "#/components/schemas/IngestionDiagnostics"
+          },
+          "mqtt_message_ids": {
+            "type": "array",
+            "maxItems": 64,
+            "uniqueItems": true,
+            "description": "Host message IDs with durable MQTT origins, in sampled frame order. Subject to ingestion.coverage.frames_truncated. An empty sample cannot establish inactivity.",
+            "items": {
+              "type": "string",
+              "pattern": "^mqtt\\.v1\\.[0-9a-f]{64}$"
+            }
+          },
+          "adapter": {
+            "description": "Last adapter observation for this tenant and device, or null when absent.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MqttAdapterObservation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "MqttAdapterObservation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "observer",
+          "scope",
+          "generation",
+          "state",
+          "observed_at_ms",
+          "expires_at_ms",
+          "fresh"
+        ],
+        "properties": {
+          "observer": {
+            "type": "string",
+            "const": "adapter"
+          },
+          "scope": {
+            "type": "string",
+            "const": "subscriber_to_broker"
+          },
+          "generation": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "description": "Increasing adapter attempt within this tenant and device, independent of topic generation."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "connecting",
+              "connected",
+              "subscribed",
+              "disconnected"
+            ],
+            "description": "Last observed adapter state. Only subscribed records a confirmed grant for this attempt."
+          },
+          "observed_at_ms": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Database clock at observation in Unix milliseconds."
+          },
+          "expires_at_ms": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Exclusive freshness limit in Unix milliseconds, 60 seconds after observation."
+          },
+          "fresh": {
+            "type": "boolean",
+            "description": "True when ingestion.observed_at_ms falls within the observation interval. Otherwise treat connectivity and readiness as unknown."
           }
         }
       },
@@ -12856,6 +13786,87 @@
                 "signal_id": "bus.voltage",
                 "device_recorded_at_ms": "1000",
                 "received_at_ms": "2000"
+              }
+            }
+          }
+        }
+      },
+      "CanroverDiagnosticsSucceeded": {
+        "description": "Independent CANRover samples and the oldest unfinished publication for this device.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/cache-control"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CanroverDiagnostics"
+            },
+            "example": {
+              "observed_at_ms": 61000,
+              "adapter": null,
+              "status": null,
+              "telemetry_freshness": "not_observed",
+              "records": {
+                "items": [],
+                "missing_events": 0,
+                "truncated": false
+              },
+              "quarantines": {
+                "items": [],
+                "truncated": false
+              },
+              "receipts": {
+                "items": [],
+                "truncated": false
+              },
+              "checks": {
+                "items": [],
+                "truncated": false
+              },
+              "outbox_head": null
+            }
+          }
+        }
+      },
+      "MqttDiagnosticsSucceeded": {
+        "description": "Bounded ingestion evidence and a separate adapter observation for the selected device.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/cache-control"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/MqttDiagnostics"
+            },
+            "example": {
+              "adapter": {
+                "observer": "adapter",
+                "scope": "subscriber_to_broker",
+                "generation": "7",
+                "state": "subscribed",
+                "observed_at_ms": 1000,
+                "expires_at_ms": 61000,
+                "fresh": false
+              },
+              "mqtt_message_ids": [],
+              "ingestion": {
+                "observed_at_ms": 61000,
+                "connection_liveness": "not_observed",
+                "worker_liveness": "not_observed",
+                "coverage": {
+                  "frame_limit": 64,
+                  "output_limit_per_frame": 64,
+                  "source_limit": 128,
+                  "frames_truncated": false,
+                  "observations_truncated": false,
+                  "sources_truncated": false
+                },
+                "frames": [],
+                "sources": []
               }
             }
           }

@@ -78,13 +78,22 @@ export function parsePropertyEvidence(
     (s.device_recorded_at_ms !== null && !isMillis(s.device_recorded_at_ms))
   )
     invalid();
-  if (
-    w.event_at_ms !==
-    (w.event_time_basis === 'received_at'
-      ? s.received_at_ms
-      : s.device_recorded_at_ms)
-  )
-    invalid();
+  switch (w.event_time_basis) {
+    case 'device_recorded':
+      if (w.event_at_ms !== s.device_recorded_at_ms) invalid();
+      break;
+    case 'received_at':
+      if (w.event_at_ms !== s.received_at_ms) invalid();
+      break;
+    case 'estimated':
+    case 'anchored':
+      if (
+        s.device_recorded_at_ms !== null ||
+        w.event_at_ms !== w.first_resolution_effective_at_ms
+      )
+        invalid();
+      break;
+  }
   if (w.value.kind === 'integer' && !isMillis(w.value.value)) invalid();
   return {
     interpretation: w.interpretation,

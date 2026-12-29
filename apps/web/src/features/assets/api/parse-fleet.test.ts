@@ -81,3 +81,21 @@ test('rejects forged coordinates, freshness and aggregate quality independently 
     );
   }
 });
+
+test.each(['estimated', 'anchored'])(
+  'does not use %s acquisition for a map position',
+  (basis) => {
+    const w = observedFleetWire();
+    const { point } = firstFleetAsset(w.assets).location;
+    for (const axis of [point.latitude_change, point.longitude_change]) {
+      Object.assign(axis, {
+        event_time_basis: basis,
+        first_resolution_effective_at_ms: '1000',
+        source: { ...axis.source, device_recorded_at_ms: null },
+      });
+    }
+    expect(() => parseFleet(w, fleetRequest)).toThrow(
+      'The server response is invalid',
+    );
+  },
+);

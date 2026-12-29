@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'vitest';
 import { type BrowserApi, createBrowserApi } from '#shared/api';
 import type { PropertyLiveEvent } from '../model/property-live';
 import { propertySubscription } from './property-subscription';
-import { request, wireCurrent } from './tests/evidence-fixture';
+import { eventCases, request, wireCurrent } from './tests/evidence-fixture';
 
 const owned: BrowserApi[] = [];
 afterEach(async () => {
@@ -51,3 +51,20 @@ test('real managed adapter rejects a malformed snapshot before delivery and canc
   expect(events).toEqual([]);
   expect(fixture.cancelled()).toBe(true);
 });
+
+test.each(eventCases)(
+  'delivers $basis over the managed live stream',
+  async ({ snapshot, scope, expected }) => {
+    const fixture = setup(
+      `event: snapshot\nid: ${id}\ndata: ${JSON.stringify(snapshot)}\n\nevent: stream-ended\ndata: {"reason":"lease_expired"}\n\n`,
+    );
+    const events: PropertyLiveEvent[] = [];
+    await fixture.subscribe(scope, (event) => events.push(event), {
+      signal: new AbortController().signal,
+    });
+    expect(events[0]).toMatchObject({
+      kind: 'snapshot',
+      snapshot: { item: { change: expected } },
+    });
+  },
+);

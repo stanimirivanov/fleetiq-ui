@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "generator": {
     "name": "@effect/openapi-generator",
-    "version": "4.0.5"
+    "version": "4.1.4"
   },
-  "specSha256": "da4bcd28f497adbbfd2ca10f6280cb233480190bc98ef54bd60211e3465d106d",
-  "outputSha256": "ad3e2eb1ce09b20740fcab747f1e1242e7bce2bf90e966f6f15084858ac1dca2"
+  "specSha256": "a7d19a598d8f2b06c480457efe79580e0cb97e7d75dc7eaf755671d63a68f328",
+  "outputSha256": "564e3e8cc48c72cf3a237df7d5f2190ad6147111918995c9705d5f995d00a266"
 }

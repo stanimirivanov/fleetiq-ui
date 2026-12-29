@@ -8,7 +8,11 @@ export function compactBrowserSchemas(components) {
     if (!schema || typeof schema !== 'object') return;
     if (typeof schema.description === 'string') delete schema.description;
     if (
-      ['integer', 'string'].includes(schema.type) &&
+      (['integer', 'string'].includes(schema.type) ||
+        (Array.isArray(schema.type) &&
+          schema.type.length === 2 &&
+          ['integer', 'string'].includes(schema.type[0]) &&
+          schema.type[1] === 'null')) &&
       Object.keys(schema).every((k) =>
         [
           'type',

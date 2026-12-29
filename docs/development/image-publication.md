@@ -17,8 +17,8 @@ D04/D05 consume published images and D12 retires competing release ownership.
 See [decision 0005](../design-docs/0005-immutable-ux-delivery.md) and the upstream
 [Kubernetes plan](https://github.com/stanimirivanov/fleetiq-deploy/blob/main/docs/exec-plans/active/kubernetes-gitops-deployment.md).
 
-The runtime is the official `nginx:1.30.6-alpine-slim` linux/amd64 manifest
-`sha256:8f06fd647c6687eae0fd7bee8a43df66e61edb9f093bb0a9079d69cb355b879b`.
+The runtime is the official `nginx:1.30.9-alpine-slim` linux/amd64 manifest
+`sha256:f8c02640176dd66d41b71105439a3cfd2de635700ffc8d82838f01b303325a64`.
 Its native version and remote manifest are checked before adoption. Only the
 Node/pnpm frontend build remains: there is no rebuilt Go proxy or JOSE runtime.
 No APK packages are downloaded or modified in the production recipe.

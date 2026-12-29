@@ -1,4 +1,5 @@
 import { Effect } from 'effect';
+import * as HttpBody from 'effect/http/HttpBody';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { RequestFailure } from '#shared/model';
 import { type BrowserApi, createBrowserApi } from './browser-api';
@@ -44,6 +45,53 @@ describe('managed browser API', () => {
       redirect: 'error',
     });
     expect(new Headers(options?.headers).has('authorization')).toBe(false);
+  });
+
+  test('preserves JSON bytes and lets the browser choose the content length', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => json({}));
+    const instance = api(fetch);
+    const command = { name: 'Motor Δ' };
+    await instance.run((client) =>
+      client.httpClient.post('/api/v1/test', {
+        body: HttpBody.jsonUnsafe(command),
+      }),
+    );
+    const options = fetch.mock.calls[0]?.[1];
+    expect(options?.method).toBe('POST');
+    const headers = new Headers(options?.headers);
+    expect(headers.get('content-type')).toBe('application/json');
+    expect(headers.has('content-length')).toBe(false);
+    expect(options?.body).toBeInstanceOf(Uint8Array);
+    expect(await new Response(options?.body).text()).toBe(
+      JSON.stringify(command),
+    );
+  });
+
+  test('refuses unsupported upload bodies and protocol upgrades before fetch', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => json({}));
+    const instance = api(fetch);
+    for (const options of [
+      { body: HttpBody.raw('raw') },
+      { headers: { upgrade: 'websocket' } },
+    ]) {
+      await expect(
+        instance.run((client) =>
+          client.httpClient.post('/api/v1/test', options),
+        ),
+      ).rejects.toMatchObject({ kind: 'invalid-request' });
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  test('releases a denied response without reading its contents', async () => {
+    const cancel = vi.fn();
+    const instance = api(
+      async () => new Response(new ReadableStream({ cancel }), { status: 403 }),
+    );
+    await expect(
+      instance.run((client) => client.listAssets('tenant-a', undefined)),
+    ).rejects.toMatchObject({ kind: 'forbidden' });
+    expect(cancel).toHaveBeenCalledOnce();
   });
 
   test('lets the browser supply Origin for the generated logout operation', async () => {

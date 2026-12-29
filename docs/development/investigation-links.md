@@ -63,7 +63,34 @@ For a local synthetic exercise, set `VITE_FLEETIQ_COMPARISON=true` when
 starting Vite or building the web app. Use a valid investigation URL in
 the authenticated workspace. Rebuild without the flag to disable it.
 A URL cannot change the switch. Keep release builds disabled pending
-bundle review and installed qualification.
+installed qualification.
+
+### Packaging handoff
+
+For [deployment qualification](https://github.com/stanimirivanov/fleetiq-deploy/issues/239),
+build both variants from the same reviewed UI revision and frozen lockfile.
+Set the flag explicitly to `false` and then `true`. For each variant run
+`pnpm --filter @fleetiq/web exec vite build` and
+`node tools/quality/bundle.mjs` before replacing its output. Retain the
+checker report with that variant. All deferred non-map code counts.
+
+The local qualification for [UI #158](https://github.com/stanimirivanov/fleetiq-ui/issues/158)
+measured the following sizes in bytes. Repeat on the exact release inputs.
+
+| Comparison | Non-map JS | Gzip JS | CSS | Gzip CSS |
+| --- | ---: | ---: | ---: | ---: |
+| Disabled | 475038 | 135943 | 39880 | 8225 |
+| Enabled | 499684 | 144476 | 39880 | 8225 |
+
+The UI owner must provide distinct signed image digests with provenance
+binding each compiled setting to its source revision. The deployment owner
+must verify both against the signed platform revision and HTTP contract.
+Exercise authorized comparison, access loss and rollback over installed
+HTTPS with synthetic tenants. Select the disabled digest for rollback and
+verify ordinary history still works. A runtime environment variable cannot
+change a compiled artifact.
+
+### Browser checks
 
 To exercise the enabled flow with the repository's synthetic browser
 fixtures, run these commands from the UI repository root.

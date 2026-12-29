@@ -7,10 +7,10 @@ import {
   Option,
   Schema,
 } from 'effect';
-import * as FetchHttpClient from 'effect/http/FetchHttpClient';
 import * as HttpClient from 'effect/http/HttpClient';
 import * as HttpClientError from 'effect/http/HttpClientError';
 import * as HttpClientRequest from 'effect/http/HttpClientRequest';
+import * as HttpClientResponse from 'effect/http/HttpClientResponse';
 import { RequestFailure, type RequestFailureKind } from '#shared/model';
 import { type FleetIqApi, make } from '../../generated/fleetiq-api';
 import { consumeSse, type SseEvent } from './sse';
@@ -103,8 +103,9 @@ export function createBrowserApi(options: BrowserApiOptions = {}): BrowserApi {
     if (headers.get('accept') === 'text/event-stream') return response;
     return boundedResponse(response, init?.signal);
   };
-  const layer = FetchHttpClient.layer.pipe(
-    Layer.provide(Layer.succeed(FetchHttpClient.Fetch, secureFetch)),
+  const layer = Layer.succeed(
+    HttpClient.HttpClient,
+    requestClient(secureFetch),
   );
   const runtime = ManagedRuntime.make(layer);
   let disposed = false;
@@ -173,6 +174,51 @@ export function createBrowserApi(options: BrowserApiOptions = {}): BrowserApi {
       return disposal;
     },
   };
+}
+
+// The generated client sends empty requests and encoded JSON bytes. Keeping
+// the fetch and bounded body read in one effect makes both interruptible.
+// The separate SSE reader owns the only streaming path.
+function requestClient(secureFetch: typeof globalThis.fetch) {
+  return HttpClient.makeWith<
+    never,
+    never,
+    HttpClientError.HttpClientError,
+    never
+  >(
+    (ready) =>
+      Effect.flatMap(ready, (request) =>
+        Effect.tryPromise({
+          try: async (signal) => {
+            const url = HttpClientRequest.toUrl(request);
+            if (Option.isNone(url) || request.headers.upgrade !== undefined)
+              throw new RequestFailure('invalid-request');
+            const headers = new Headers(request.headers);
+            headers.delete('content-length');
+            let body: BodyInit | undefined;
+            if (request.body._tag === 'Uint8Array') {
+              body = new Uint8Array(request.body.body);
+            } else if (request.body._tag !== 'Empty') {
+              throw new RequestFailure('invalid-request');
+            }
+            const response = await secureFetch(url.value, {
+              method: request.method,
+              headers,
+              body,
+              signal,
+            });
+            if (!response.ok)
+              void response.body?.cancel().catch(() => undefined);
+            return HttpClientResponse.fromWeb(request, response);
+          },
+          catch: (cause) =>
+            new HttpClientError.HttpClientError({
+              reason: new HttpClientError.TransportError({ request, cause }),
+            }),
+        }),
+      ),
+    Effect.succeed,
+  );
 }
 
 /** Reduces typed transport failures to categories without retaining input. */

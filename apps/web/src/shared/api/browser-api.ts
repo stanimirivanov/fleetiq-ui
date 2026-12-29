@@ -197,7 +197,7 @@ function requestClient(secureFetch: typeof globalThis.fetch) {
             headers.delete('content-length');
             let body: BodyInit | undefined;
             if (request.body._tag === 'Uint8Array') {
-              body = new Uint8Array(request.body.body);
+              body = request.body.text ?? new Uint8Array(request.body.body);
             } else if (request.body._tag !== 'Empty') {
               throw new RequestFailure('invalid-request');
             }

@@ -79,8 +79,8 @@ measured the following sizes in bytes. Repeat on the exact release inputs.
 
 | Comparison | Non-map JS | Gzip JS |   CSS | Gzip CSS |
 | ---------- | ---------: | ------: | ----: | -------: |
-| Disabled   |     475038 |  135943 | 39880 |     8225 |
-| Enabled    |     499684 |  144476 | 39880 |     8225 |
+| Disabled   |     475051 |  135951 | 39880 |     8225 |
+| Enabled    |     499697 |  144483 | 39880 |     8225 |
 
 The UI owner must provide distinct signed image digests with provenance
 binding each compiled setting to its source revision. The deployment owner

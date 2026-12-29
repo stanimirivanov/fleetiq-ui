@@ -61,9 +61,22 @@ describe('managed browser API', () => {
     const headers = new Headers(options?.headers);
     expect(headers.get('content-type')).toBe('application/json');
     expect(headers.has('content-length')).toBe(false);
-    expect(options?.body).toBeInstanceOf(Uint8Array);
     expect(await new Response(options?.body).text()).toBe(
       JSON.stringify(command),
+    );
+  });
+
+  test('keeps the byte range when the client supplies no source text', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => json({}));
+    const instance = api(fetch);
+    const bytes = new TextEncoder().encode('x{}y');
+    await instance.run((client) =>
+      client.httpClient.post('/api/v1/test', {
+        body: HttpBody.uint8Array(bytes.subarray(1, 3), 'application/json'),
+      }),
+    );
+    expect(await new Response(fetch.mock.calls[0]?.[1]?.body).text()).toBe(
+      '{}',
     );
   });
 

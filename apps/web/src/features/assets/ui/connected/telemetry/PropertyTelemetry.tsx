@@ -12,8 +12,14 @@ import { EvidenceReadContent } from './EvidenceReadContent';
 import { HistoryReview } from './HistoryReview';
 import { LiveReading } from './LiveReading';
 import { PropertyChooser } from './PropertyChooser';
+import { PropertyComparison } from './PropertyComparison';
 import { ProvenanceEvidence } from './ProvenanceEvidence';
 import { usePropertyTelemetry } from './usePropertyTelemetry';
+
+const Start =
+  import.meta.env.VITE_FLEETIQ_COMPARISON === 'true'
+    ? PropertyComparison
+    : undefined;
 export function PropertyTelemetry(props: {
   readonly asset: AssetDetail;
   readonly properties: readonly DefinitionRef[];
@@ -61,6 +67,14 @@ export function PropertyTelemetry(props: {
                   <p class="text-sm font-semibold">
                     {property.name} · {property.valueKind} · v{property.version}
                   </p>
+                  {Start && (
+                    <Start
+                      workspace={props.workspace}
+                      model={model}
+                      asset={props.asset}
+                      property={property}
+                    />
+                  )}
                   <Show when={model.live.available()}>
                     <LiveReading
                       live={model.live}

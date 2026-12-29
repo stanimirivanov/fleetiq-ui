@@ -178,11 +178,15 @@ export function createBrowserApi(options: BrowserApiOptions = {}): BrowserApi {
 /** Reduces typed transport failures to categories without retaining input. */
 export function normalizeRequestFailure(cause: unknown): RequestFailure {
   if (cause instanceof RequestFailure) return cause;
+  if (Cause.isTimeoutError(cause))
+    return new RequestFailure('unavailable', 'timeout');
   if (Schema.isSchemaError(cause))
     return new RequestFailure('invalid-response');
   if (HttpClientError.isHttpClientError(cause)) {
     if (cause.reason._tag === 'StatusCodeError') {
-      return new RequestFailure(statusKind(cause.reason.response.status));
+      const status = cause.reason.response.status;
+      if (status === 429) return new RequestFailure('unavailable', 'throttled');
+      return new RequestFailure(statusKind(status));
     }
     if (cause.reason._tag === 'DecodeError')
       return new RequestFailure('invalid-response');

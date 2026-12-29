@@ -15,7 +15,11 @@ export type MetadataReadState<T> =
   | { readonly kind: 'idle' | 'loading' | 'unconfigured' }
   | { readonly kind: 'blocked'; readonly message: string }
   | { readonly kind: 'ready'; readonly value: T }
-  | { readonly kind: 'error'; readonly failure: RequestFailureKind };
+  | {
+      readonly kind: 'error';
+      readonly failure: RequestFailureKind;
+      readonly reason?: RequestFailure['reason'];
+    };
 
 /** One cancellable read, with stale-result suppression even for non-cooperative adapters. */
 export function useMetadataRead<R, T>(
@@ -68,9 +72,14 @@ export function useMetadataRead<R, T>(
         setStored({ key: currentKey, state: { kind: 'loading' } });
         const failed = (cause: unknown) => {
           if (!active) return;
-          const failure =
-            cause instanceof RequestFailure ? cause.kind : 'unavailable';
-          setStored({ key: currentKey, state: { kind: 'error', failure } });
+          const { kind: failure, reason } =
+            cause instanceof RequestFailure
+              ? cause
+              : new RequestFailure('unavailable');
+          setStored({
+            key: currentKey,
+            state: { kind: 'error', failure, reason },
+          });
           if (failure === 'unauthorized') context.onUnauthorized?.();
         };
         try {

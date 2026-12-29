@@ -27,12 +27,12 @@ export function createDeviceGateway(browser: BrowserApi): DeviceGateway {
     options?: Options,
   ) => browser.run(operation, options);
   const params = { Origin: browser.origin, 'X-FleetIQ-CSRF': '1' as const };
-  const tenant = (id: string) => {
+  const identifier = (id: string) => {
     if (!validText(id)) throw new RequestFailure('invalid-request');
   };
   return {
     async assets(id, after, options) {
-      tenant(id);
+      identifier(id);
       if (after !== undefined && !validText(after))
         throw new RequestFailure('invalid-request');
       const wire = await run(
@@ -52,7 +52,7 @@ export function createDeviceGateway(browser: BrowserApi): DeviceGateway {
       return wire;
     },
     async types(id, after, options) {
-      tenant(id);
+      identifier(id);
       const wire = await run(
         (c) =>
           c.listAssetTypeDefinitions(id, {
@@ -97,7 +97,8 @@ export function createDeviceGateway(browser: BrowserApi): DeviceGateway {
       return wire;
     },
     async diagnostics(s, o) {
-      scope(s);
+      identifier(s.tenant);
+      identifier(s.device);
       return checkDiagnostics(
         await run(
           (c) => c.getDeviceIngestionDiagnostics(s.tenant, s.device, undefined),
@@ -117,7 +118,7 @@ export function createDeviceGateway(browser: BrowserApi): DeviceGateway {
       );
     },
     async release(selection, id, o) {
-      tenant(id);
+      identifier(id);
       if (
         !validText(selection.package_id) ||
         !validText(selection.package_version)
@@ -141,7 +142,7 @@ export function createDeviceGateway(browser: BrowserApi): DeviceGateway {
       return wire;
     },
     async registerAsset(id, draft, o) {
-      tenant(id);
+      identifier(id);
       if (!validAsset(draft)) throw new RequestFailure('invalid-request');
       return checkReceipt(
         await run((c) => c.registerAsset(id, { params, payload: draft }), o),

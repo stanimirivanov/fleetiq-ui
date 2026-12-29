@@ -3,9 +3,16 @@ import type { BindingGateway } from '../../model/binding-authoring';
 import type { CommissioningGateway } from '../../model/commissioning';
 import type { FleetReader } from '../../model/fleet';
 import type { MetadataReader } from '../../model/metadata';
-import type { TelemetryReader } from '../../model/property-evidence';
+import type {
+  PropertyEvidence,
+  TelemetryReader,
+} from '../../model/property-evidence';
 
 interface MetadataReaderContext {
+  readonly frameTrace?: (props: {
+    tenant: string;
+    source: PropertyEvidence['source'];
+  }) => JSX.Element;
   readonly bindings?: BindingGateway;
   readonly commissioning?: CommissioningGateway;
   readonly actions?: () => readonly string[] | undefined;
